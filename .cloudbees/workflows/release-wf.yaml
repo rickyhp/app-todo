@@ -1,17 +1,60 @@
 apiVersion: automation.cloudbees.io/v1alpha1
 kind: workflow
-name: release wf
+name: Release WF
 on:
   workflow_dispatch:
+    inputs:
+      manifest:
+        type: string
+        required: true
+        description: This is a system-generated parameter and is required for use in application releases. Refer to https://docs.cloudbees.com/docs/cloudbees-platform/latest/applications/releases#manifest for the expected format
 metadata:
   stages/v1alpha1:
-    - name: Stage 1
+    - name: DEV
       jobs:
-        - job1
+        - DEV
+        - Approve
+    - name: STAGING
+      jobs:
+        - STAGING
+    - name: PROD
+      jobs:
+        - PROD
 jobs:
-  job1:
-    steps:
-      - run: echo "hello world"
-        uses: docker://golang:1.20.3-alpine3.17
-        name: Hello world
-        shell: sh
+  DEV:
+    environment: development
+    uses: ./.cloudbees/workflows/deployer.yaml
+    vars: inherit
+    secrets: inherit
+    with:
+      manifest: ${{ inputs.manifest }}
+      environment: ${{ job.environment }}
+  STAGING:
+    environment: staging
+    uses: ./.cloudbees/workflows/deployer.yaml
+    vars: inherit
+    secrets: inherit
+    with:
+      manifest: ${{ inputs.manifest }}
+      environment: ${{ job.environment }}
+    needs: Approve
+  PROD:
+    needs: STAGING
+    environment: production
+    uses: ./.cloudbees/workflows/deployer.yaml
+    vars: inherit
+    secrets: inherit
+    with:
+      manifest: ${{ inputs.manifest }}
+      environment: ${{ job.environment }}
+  Approve:
+    needs: DEV
+    timeout-minutes: 4320
+    delegates: cloudbees-io/manual-approval/custom-job.yml@v1
+    with:
+      disallowLaunchByUser: false
+      notifyAllEligibleUsers: false
+      approvers: Admins (System)
+      approvalInputs: |
+        Comment:
+          type: string

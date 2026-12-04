@@ -18,10 +18,12 @@ jobs:
     uses: rickyhp/component-db/.cloudbees/workflows/deploy.yaml
     with:
       artifact-id: ${{ fromJSON(inputs.manifest)['component-db']['docker.io/mock/database'].id }}
+      version: ${{ fromJSON(inputs.manifest)['component-db']['docker.io/mock/database'].version }}
       environment: ${{ inputs.environment }}
   component-web:
     if: ${{ fromJSON(inputs.manifest)['component-web']['docker.io/mock/web'].deploy }}
     uses: rickyhp/component-web/.cloudbees/workflows/deploy.yaml
     with:
       artifact-id: ${{ fromJSON(inputs.manifest)['component-web']['docker.io/mock/web'].id }}
+      version: ${{ fromJSON(inputs.manifest)['component-web']['docker.io/mock/web'].version }}
       environment: ${{ inputs.environment }}
